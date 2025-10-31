@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>寓言：和平之舟 — 民企求生模拟</title>
+<style>
+  /* 深色未来商务风 + 金色点缀 */
+  :root{
+    --bg:#071226; --card:#0b1730; --muted:#98a6bf; --accent:#4fc3f7; --gold:#f5c06a; --good:#3ddc97; --bad:#ff6b6b;
+    --glass: rgba(255,255,255,0.03);
+    --radius:12px;
+    --glass-2: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: "PingFang SC","Noto Sans SC","Microsoft YaHei",Arial,Helvetica,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(79,131,255,0.06), transparent 6%),
+      linear-gradient(180deg,#04101b 0%, #071226 100%);
+    color:#eaf3ff; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:28px;
+  }
+  .container{width:100%; max-width:1200px; display:grid; grid-template-columns: 360px 1fr; gap:18px;}
+  header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px;}
+  .title{
+    display:flex; gap:12px; align-items:center;
+  }
+  .logo{
+    width:56px; height:56px; border-radius:12px; background:linear-gradient(135deg,var(--accent), #6dd5ff);
+    display:flex; align-items:center; justify-content:center; box-shadow:0 6px 24px rgba(15,40,70,0.5);
+    font-weight:800; color:#021427; font-size:20px;
+  }
+  h1{margin:0; font-size:18px; letter-spacing:0.6px;}
+  .subtitle{color:var(--muted); font-size:13px;}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:14px; border-radius:var(--radius); box-shadow: 0 8px 30px rgba(3,7,18,0.6); border:1px solid rgba(255,255,255,0.02);}
+  .left .stat{display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; margin-bottom:10px; background:linear-gradient(90deg, rgba(255,255,255,0.01), transparent); border:1px solid rgba(255,255,255,0.02)}
+  .meter{height:8px; background:rgba(0,0,0,0.18); border-radius:8px; width:130px; margin-left:10px; overflow:hidden;}
+  .meter > i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),#8be7ff); transition:width .6s ease;}
+  .small{font-size:13px; color:var(--muted);}
+  .resources{font-size:13px; color:var(--muted); line-height:1.6;}
+  .biglog{height:240px; overflow:auto; padding:10px; border-radius:8px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.02); font-size:14px;}
+  .choices{display:flex; flex-direction:column; gap:10px; margin-top:10px;}
+  .choice{display:flex; justify-content:space-between; gap:12px; align-items:center; padding:12px; border-radius:10px; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border:1px solid rgba(255,255,255,0.02);}
+  .choice:hover{transform:translateY(-6px); box-shadow:0 18px 36px rgba(5,9,20,0.6)}
+  .choice .meta{font-size:13px; color:var(--muted);}
+  .btn{background:linear-gradient(90deg,var(--accent), #66d6ff); border:none; color:#021427; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:700; box-shadow:0 8px 18px rgba(15,40,70,0.45);}
+  .btn.secondary{background:transparent; color:var(--accent); border:1px solid rgba(79,131,255,0.12); box-shadow:none;}
+  .btn.warn{background:linear-gradient(90deg,var(--gold), #f8db9a); color:#072233}
+  .status-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .badge{background:var(--glass); padding:8px 10px; border-radius:999px; color:var(--muted); font-weight:700; font-size:13px}
+  .round{background:linear-gradient(90deg,#0f2b43, #0b1b2c); border:1px solid rgba(255,255,255,0.02); padding:10px 12px; border-radius:10px; font-weight:800}
+  footer{grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; margin-top:10px;}
+  .hint{color:var(--gold); font-weight:700}
+  .hidden-log{height:120px; overflow:auto; font-size:13px; color:var(--muted); background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,0.02)}
+  /* small screens */
+  @media (max-width:980px){
+    .container{grid-template-columns:1fr; padding:12px;}
+    .biglog{height:200px}
+  }
+
+  /* 微动画：淡入按钮光效 */
+  @keyframes glow {
+    0% { box-shadow: 0 0 0 rgba(127,200,255,0); }
+    50% { box-shadow: 0 8px 28px rgba(79,131,255,0.12); }
+    100% { box-shadow: 0 0 0 rgba(127,200,255,0); }
+  }
+  .pulse{animation:glow 2.2s infinite}
+  .fable-title{font-style:italic; color:var(--gold)}
+</style>
+</head>
+<body>
+  <div style="width:100%; max-width:1200px;">
+    <header>
+      <div class="title">
+        <div class="logo">舟</div>
+        <div>
+          <h1>寓言：和平之舟 — 民企求生模拟</h1>
+          <div class="subtitle">在动荡的海域中掌舵；选择决定你与世界的命运 — 寓言式叙事 · 深色界面</div>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div class="badge">元素：产业链 · 数字经济 · 绿色转型 · 统一大市场</div>
+        <div class="round">回合 <span id="roundDisplay">0</span> / 15</div>
+        <div class="badge">难度：平衡（增强随机性）</div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- 左侧 -->
+      <div class="card left">
+        <h3>舟舶状态（企业即时信息）</h3>
+        <div style="margin-top:12px">
+          <div class="stat"><div>现金</div><div style="display:flex; align-items:center"><strong id="cash">--</strong></div></div>
+          <div class="stat"><div>声誉</div><div style="display:flex; align-items:center"><div class="meter"><i id="repBar" style="width:40%"></i></div><strong id="rep" style="margin-left:8px">--</strong></div></div>
+          <div class="stat"><div>产业链稳固</div><div style="display:flex; align-items:center"><div class="meter"><i id="scBar" style="width:40%"></i></div><strong id="sc" style="margin-left:8px">--</strong></div></div>
+          <div class="stat"><div>数字化</div><div style="display:flex; align-items:center"><div class="meter"><i id="digBar" style="width:40%"></i></div><strong id="dig" style="margin-left:8px">--</strong></div></div>
+          <div class="stat"><div>市场准入</div><div style="display:flex; align-items:center"><div class="meter"><i id="maBar" style="width:40%"></i></div><strong id="ma" style="margin-left:8px">--</strong></div></div>
+          <div class="stat"><div>全球合作度</div><div style="display:flex; align-items:center"><div class="meter"><i id="gcBar" style="width:40%"></i></div><strong id="gc" style="margin-left:8px">--</strong></div></div>
+        </div>
+
+        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.02); margin:12px 0">
+
+        <div>
+          <div class="small">资源（有限且互斥）</div>
+          <div class="resources" id="resTxt" style="margin-top:8px">加载中...</div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn pulse" id="startBtn">起航 · 开始游戏</button>
+          <button class="btn secondary" id="restartBtn" style="display:none">重新开始</button>
+          <button class="btn secondary" id="saveBtn">保存进度</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small">寓言提示</div>
+          <div class="hidden-log" id="fableHint">
+            在远海有一舟，名为“民企”。它既能顺流而下，也可能被暗流吞噬。你的选择如风帆或负重，决定航程。
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <div class="small">隐藏条件（信息不对称）</div>
+          <div class="hidden-log" id="hiddenInfo">
+            存在隐性负债、合规关注与未公开合约。提示仅揭示线索，你需判断风险与机会。
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 右侧 -->
+      <div class="card right">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="fable-title">寓言 · 本轮故事</div>
+            <div class="small" style="margin-top:6px">启示：合作共赢 · 可持续发展 · 全球治理</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">回合剩余 <strong id="rem">15</strong></div>
+            <div style="height:8px"></div>
+            <div class="small">监管关注：<span id="regWatch">--</span></div>
+          </div>
+        </div>
+
+        <div class="biglog" id="story">
+          寓言开始：在深海之中，和平之舟起航。你是舵手。第一缕晨曦带来希望，也带来风暴的预兆。准备好了吗？
+        </div>
+
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+          <div class="badge">随机性：增强中</div>
+          <div class="badge">回合：15</div>
+          <div style="flex:1"></div>
+          <button class="btn secondary" id="hintBtn">观察线索</button>
+          <button class="btn warn" id="skipBtn">谨慎观望（跳过）</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="small">可选行动（资源冲突、长期影响隐藏）</div>
+            <div class="small">短期效果可见 · 长期影响部分隐藏</div>
+          </div>
+
+          <div class="choices" id="choices"></div>
+        </div>
+
+        <div style="margin-top:12px" class="small">
+          注：每次行动后可能触发随机事件；隐藏负债与监管关注会对长期结果有重大影响。游戏强调“短期收益 ⇄ 长期风险”的抉择。
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">结局将以寓言形式给出教训与启示，鼓励“合作共赢与可持续发展”。</div>
+      <div class="small">Tips：存档会保存到浏览器本地。</div>
+    </footer>
+  </div>
+
+<script>
+/* 游戏逻辑（已整合）
+   - 15 回合
+   - 深色 UI + 寓言文本
+   - 随机事件概率提高、信息隐藏更关键
+   - 平衡难度：起始资源中等，但随机波动增强
+*/
+(function(){
+  const TOTAL = 15;
+  let state = null;
+  const story = document.getElementById('story');
+  const choicesEl = document.getElementById('choices');
+  const cashEl = document.getElementById('cash');
+  const repEl = document.getElementById('rep');
+  const repBar = document.getElementById('repBar');
+  const scEl = document.getElementById('sc');
+  const scBar = document.getElementById('scBar');
+  const digEl = document.getElementById('dig');
+  const digBar = document.getElementById('digBar');
+  const maEl = document.getElementById('ma');
+  const maBar = document.getElementById('maBar');
+  const gcEl = document.getElementById('gc');
+  const gcBar = document.getElementById('gcBar');
+  const resTxt = document.getElementById('resTxt');
+  const roundDisplay = document.getElementById('roundDisplay');
+  const rem = document.getElementById('rem');
+  const regWatch = document.getElementById('regWatch');
+  const hiddenInfo = document.getElementById('hiddenInfo');
+  const fableHint = document.getElementById('fableHint');
+
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const saveBtn = document.getElementById('saveBtn');
+
+  function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  function initState(){
+    // 平衡模式但随机性增强
+    state = {
+      round: 0,
+      cash: 1000, // 万
+      reputation: 50,
+      supplyChain: 45,
+      digital: 28,
+      marketAccess: 32,
+      globalCoop: 25,
+      resources: {manpower:100, political:12, supplyQuota:60},
+      hiddenDebt: 220,
+      regulatorWatch: 12,
+      longMods: {green:0, debtPressure:0, repMult:1.0},
+      history: [],
+      gameOver: false
+    };
+    appendStory("寓言开端：宁静的港湾并非永驻，暗潮在远方蠢动。");
+    updateUI();
+    setTimeout(()=> nextRound(),700);
+  }
+
+  function appendStory(html){
+    const d = document.createElement('div');
+    d.innerHTML = html;
+    story.appendChild(d);
+    story.scrollTop = story.scrollHeight;
+  }
+
+  function updateUI(){
+    cashEl.textContent = state.cash.toFixed(0) + " 万";
+    repEl.textContent = Math.round(state.reputation);
+    repBar.style.width = clamp(state.reputation,0,100)+'%';
+    scEl.textContent = Math.round(state.supplyChain);
+    scBar.style.width = clamp(state.supplyChain,0,100)+'%';
+    digEl.textContent = Math.round(state.digital);
+    digBar.style.width = clamp(state.digital,0,100)+'%';
+    maEl.textContent = Math.round(state.marketAccess);
+    maBar.style.width = clamp(state.marketAccess,0,100)+'%';
+    gcEl.textContent = Math.round(state.globalCoop);
+    gcBar.style.width = clamp(state.globalCoop,0,100)+'%';
+    resTxt.innerHTML = `人力 ${state.resources.manpower} 人 · 政治资本 ${state.resources.political} 点 · 供应配额 ${state.resources.supplyQuota} 单位<br><span class="small">隐性债务（提示线索会揭示，但数值被隐藏）：当前存在不为人知的债务与合约风险。</span>`;
+    roundDisplay.textContent = state.round;
+    rem.textContent = TOTAL - state.round;
+    regWatch.textContent = state.regulatorWatch;
+  }
+
+  function nextRound(){
+    if(state.gameOver) return;
+    state.round ++;
+    roundDisplay.textContent = state.round;
+    appendStory(`<strong>—— 回合 ${state.round} ——</strong>`);
+    // 基本消耗（深色寓言里视作“风浪消耗”）
+    const upkeep = 80 + Math.round((100-state.reputation)/6); // 平衡但有压力
+    state.cash -= upkeep;
+    state.hiddenDebt += rand(-8,35);
+    state.regulatorWatch = clamp(state.regulatorWatch + rand(-3,6), 0, 100);
+    appendStory(`风浪消耗：- ${upkeep} 万。`);
+    // 强化随机性：基础随机事件概率增至 ~40%
+    if(Math.random() < 0.40){
+      randomEvent();
+    } else {
+      appendStory("海面平稳，暂无重大外界冲击。");
+    }
+    // 生成选项
+    genChoices();
+    updateUI();
+    checkFailure();
+  }
+
+  function genChoices(){
+    choicesEl.innerHTML = '';
+    // 选项定义（带寓言化标题）
+    const A = {id:'A', title:'借风帆：高息融资换立即补给', desc:'马上获得大量现金，但付出隐性债务与声誉折损。', visible:{cash:+320, reputation:-7}, hidden:{hiddenDebt:+180, debtPressure:+1.1}, cost:{political:0, manpower:0}};
+    const B = {id:'B', title:'弃重物：裁员/压缩支出', desc:'短期现金改善但长期创新/数字化受损。', visible:{cash:+110, reputation:-9, digital:-6, supplyChain:-5}, hidden:{manpowerLoss:+1}, cost:{manpower:20}};
+    const C = {id:'C', title:'结伴远航：加入统一大市场示范', desc:'短期投入换长期市场与补贴可能性，需政治资本与人力。', visible:{cash:-70, marketAccess:+13, reputation:+6, globalCoop:+9}, hidden:{futureSubsidy:+1, regulatorWatch:+6}, cost:{political:10, manpower:18, supplyQuota:10}};
+    const D = {id:'D', title:'织网：数字化与电商升级', desc:'投资平台以对接消费升级，回报跨回合。', visible:{cash:-150, digital:+18, marketAccess:+6}, hidden:{repMult:+0.06, futureRevenue:+0.08}, cost:{manpower:28}};
+    const E = {id:'E', title:'植树造林：绿色转型与供应链重构', desc:'短期投入但可争取绿色激励，提升产业链稳定。', visible:{cash:-90, supplyChain:+15, reputation:+5}, hidden:{green:+1, futureSubsidy:+2}, cost:{political:8, manpower:22, supplyQuota:-10}};
+    const F = {id:'F', title:'异海引资：境外资本与渠道（隐性条款）', desc:'短期现金与市场准入，但长期主权/隐性条款风险高。', visible:{cash:+250, marketAccess:+15, globalCoop:+11}, hidden:{hiddenDebt:+120, reputation:-6, partnerRisk:+2}, cost:{political:-4, manpower:10}};
+
+    // observe
+    const OBS = {id:'OBS', title:'微调舵向：观望并做小幅优化', desc:'保守策略，避免风险但可能错失机遇。', visible:{cash:+8, reputation:-2}, hidden:{opportunityCost:+1}, cost:{}};
+
+    // 动态筛选（若资源不足则移除）
+    const pool = [A,B,C,D,E,F].filter(o=>{
+      if(o.cost.political && state.resources.political < o.cost.political) return false;
+      if(o.cost.manpower && state.resources.manpower < o.cost.manpower) return false;
+      return true;
+    });
+
+    // 若现金极低，优先放入A 或 F（救急）
+    let selected = [];
+    if(state.cash < 240){
+      // 强烈倾向于救急选项
+      const rescue = pool.find(p => p.id==='A' || p.id==='F');
+      if(rescue) selected.push(rescue);
+    }
+    // 随机挑 3-4 个选项，后期难度提高选项偏风险
+    pool.sort(()=>Math.random()-0.5);
+    const desired = state.round > TOTAL*0.6 ? 3 : 4;
+    for(let i=0;i<pool.length && selected.length<desired;i++){
+      if(!selected.includes(pool[i])) selected.push(pool[i]);
+    }
+    // 始终加入观望
+    selected.push(OBS);
+
+    // 渲染
+    selected.forEach(opt=>{
+      const el = document.createElement('div');
+      el.className = 'choice';
+      el.innerHTML = `<div style="flex:1">
+        <div style="font-weight:800">${opt.title}</div>
+        <div class="meta">${opt.desc}</div>
+        <div class="meta" style="margin-top:6px">短期可见： ${visibleSummary(opt.visible)}</div>
+      </div>
+      <div><button class="btn secondary" onclick="choose('${opt.id}')">执行</button></div>`;
+      choicesEl.appendChild(el);
+      choiceMap[opt.id] = opt;
+    });
+  }
+
+  function visibleSummary(v){
+    const parts = [];
+    if(!v) return '无';
+    if(v.cash) parts.push((v.cash>0?'+':'')+v.cash+' 万现金');
+    if(v.reputation) parts.push((v.reputation>0?'+':'')+v.reputation+' 声誉');
+    if(v.digital) parts.push((v.digital>0?'+':'')+v.digital+' 数字化');
+    if(v.supplyChain) parts.push((v.supplyChain>0?'+':'')+v.supplyChain+' 产业链');
+    if(v.marketAccess) parts.push((v.marketAccess>0?'+':'')+v.marketAccess+' 市场准入');
+    if(v.globalCoop) parts.push((v.globalCoop>0?'+':'')+v.globalCoop+' 全球合作');
+    return parts.join('，');
+  }
+
+  const choiceMap = {};
+
+  window.choose = function(id){
+    if(state.gameOver) return;
+    const opt = choiceMap[id];
+    if(!opt) return;
+    // cost check
+    if(opt.cost && opt.cost.political && state.resources.political < opt.cost.political){
+      appendStory(`<span style="color:${getColor('--bad')}">无法执行：政治资本不足。</span>`);
+      return;
+    }
+    if(opt.cost && opt.cost.manpower && state.resources.manpower < opt.cost.manpower){
+      appendStory(`<span style="color:${getColor('--bad')}">无法执行：人力不足。</span>`);
+      return;
+    }
+    // apply visible
+    if(opt.visible){
+      if(opt.visible.cash) state.cash += opt.visible.cash;
+      if(opt.visible.reputation) state.reputation = clamp(state.reputation + opt.visible.reputation, 0, 100);
+      if(opt.visible.digital) state.digital = clamp(state.digital + opt.visible.digital, 0, 100);
+      if(opt.visible.supplyChain) state.supplyChain = clamp(state.supplyChain + opt.visible.supplyChain, 0, 100);
+      if(opt.visible.marketAccess) state.marketAccess = clamp(state.marketAccess + opt.visible.marketAccess, 0, 100);
+      if(opt.visible.globalCoop) state.globalCoop = clamp(state.globalCoop + opt.visible.globalCoop, 0, 100);
+    }
+    // apply costs
+    if(opt.cost){
+      if(opt.cost.manpower) state.resources.manpower = Math.max(0, state.resources.manpower - opt.cost.manpower);
+      if(opt.cost.political) state.resources.political = Math.max(-50, state.resources.political - opt.cost.political);
+      if(opt.cost.supplyQuota) state.resources.supplyQuota = Math.max(0, state.resources.supplyQuota - Math.max(0,opt.cost.supplyQuota));
+    }
+    // hidden effects
+    if(opt.hidden){
+      if(opt.hidden.hiddenDebt) state.hiddenDebt += opt.hidden.hiddenDebt;
+      if(opt.hidden.debtPressure) state.longMods.debtPressure += opt.hidden.debtPressure;
+      if(opt.hidden.repMult) state.longMods.repMult += opt.hidden.repMult;
+      if(opt.hidden.green) state.longMods.green += opt.hidden.green;
+      if(opt.hidden.partnerRisk) state.longMods.partnerRisk = (state.longMods.partnerRisk||0) + opt.hidden.partnerRisk;
+      if(opt.hidden.futureSubsidy) state.longMods.futureSubsidy = (state.longMods.futureSubsidy||0) + opt.hidden.futureSubsidy;
+    }
+    appendStory(`你：<strong>${opt.title}</strong>。${opt.desc}`);
+    appendStory(`<span class="small">即时：${visibleSummary(opt.visible)}</span>`);
+    state.history.push({round:state.round, action:opt.id});
+    // mid-round shock chance increased if partnerRisk or regulatorWatch high
+    const shockChance = 0.25 + (state.longMods.partnerRisk||0)*0.05 + state.regulatorWatch/250;
+    if(Math.random() < shockChance){
+      appendStory(`<span style="color:${getColor('--bad')}"><strong>突发冲击：</strong>合作方或供应商出现异常，导致短期损失。</span>`);
+      const loss = rand(10,70);
+      state.cash -= loss;
+      state.supplyChain = clamp(state.supplyChain - rand(6,20), 0, 100);
+      appendStory(`影响：现金 -${loss} 万，产业链受损。`);
+    }
+    // small chance of regulatory review
+    if(Math.random() < 0.14 + state.regulatorWatch/180){
+      appendStory(`<span style="color:${getColor('--gold')}">监管闻讯：本次操作可能引发审查。</span>`);
+      state.regulatorWatch = clamp(state.regulatorWatch + rand(6,18), 0, 100);
+      state.reputation = clamp(state.reputation - rand(0,6), 0, 100);
+    }
+    applyLongTerms();
+    updateUI();
+    setTimeout(()=> nextRound(), 700);
+  };
+
+  function applyLongTerms(){
+    // green transition can yield subsidies occasionally
+    if(state.longMods.green > 0 && Math.random() < 0.3 + state.longMods.green*0.08){
+      const grant = Math.round(rand(10,60) * state.longMods.green);
+      state.cash += grant;
+      appendStory(`<span style="color:${getColor('--good')}">绿色回报：获得补贴 +${grant} 万。</span>`);
+    }
+    // rep multiplier yield small extra cash when marketAccess高
+    if(state.longMods.repMult > 1 && state.marketAccess >= 40){
+      const bonus = Math.round(state.marketAccess * (state.longMods.repMult-1));
+      state.cash += bonus;
+      appendStory(`长期回响：市场渠道带来额外订单 +${bonus} 万。`);
+    }
+    // debt pressure drains cash
+    if(state.longMods.debtPressure > 0){
+      const drain = Math.round(state.longMods.debtPressure * 10);
+      state.cash -= drain;
+      appendStory(`<span style="color:${getColor('--bad')}">债压消耗：- ${drain} 万。</span>`);
+    }
+  }
+
+  function randomEvent(){
+    const r = Math.random();
+    if(r < 0.14){
+      appendStory(`<span style="color:${getColor('--bad')}">远海风暴：贸易摩擦/出口受阻。</span>`);
+      state.cash -= rand(30,120);
+      state.globalCoop = clamp(state.globalCoop - rand(6,18),0,100);
+      state.marketAccess = clamp(state.marketAccess - rand(4,12),0,100);
+    } else if(r < 0.32){
+      appendStory(`<span style="color:${getColor('--bad')}">供给裂缝：供应商违约，链条震荡。</span>`);
+      state.supplyChain = clamp(state.supplyChain - rand(10,30),0,100);
+      state.hiddenDebt += rand(8,60);
+      state.cash -= rand(10,70);
+    } else if(r < 0.56){
+      appendStory(`<span style="color:${getColor('--good')}">消费风潮：市场需求升级。</span>`);
+      if(state.digital >= 34){
+        const gain = rand(30,130);
+        state.cash += gain;
+        state.reputation = clamp(state.reputation + rand(1,5),0,100);
+        appendStory(`因数字化，你捕获到需求增长：+${gain} 万。`);
+      } else {
+        appendStory(`数字化不足，你未能有效抓住机会。`);
+      }
+    } else if(r < 0.76){
+      appendStory(`<span style="color:${getColor('--good')}">政策机遇：专项扶持出现（需条件）。</span>`);
+      if(state.resources.political >= 8 && state.reputation >= 30){
+        const grant = rand(20,110);
+        state.cash += grant;
+        appendStory(`你的申报成功，获得扶持：+${grant} 万。`);
+        state.regulatorWatch = clamp(state.regulatorWatch - 6, 0, 100);
+      } else {
+        appendStory(`你未满足申报条件，失去机会。`);
+      }
+    } else {
+      appendStory(`<span style="color:${getColor('--bad')}">监管浪潮：行业审查加剧。</span>`);
+      state.regulatorWatch = clamp(state.regulatorWatch + rand(8,26), 0, 100);
+      state.reputation = clamp(state.reputation - rand(2,8), 0, 100);
+      state.cash -= rand(10,60);
+    }
+  }
+
+  function checkFailure(){
+    if(state.cash <= 0){
+      appendStory(`<strong style="color:${getColor('--bad')}">终局：和平之舟耗尽补给，沉入暗潮 —— 破产。</strong>`);
+      conclude(false, '破产：现金耗尽');
+      return;
+    }
+    if(state.reputation <= 6 && state.marketAccess < 20){
+      appendStory(`<strong style="color:${getColor('--bad')}">终局：信誉瓦解，众道远离 —— 订单枯竭。</strong>`);
+      conclude(false, '声誉崩塌');
+      return;
+    }
+    if(state.round >= TOTAL && !state.gameOver){
+      finalizeGame();
+    }
+  }
+
+  function finalizeGame(){
+    appendStory(`<strong>—— 航程终章（回合 ${state.round}） ——</strong>`);
+    // compute score
+    const score = Math.round(state.cash/12 + state.reputation*2 + state.supplyChain*1.5 + state.digital*1.9 + state.marketAccess*1.6 + state.globalCoop*1.5 - state.hiddenDebt/28 - state.longMods.debtPressure*45);
+    appendStory(`最终评分：<strong>${score}</strong>（综合现金、声誉、产业链、数字化、市场与隐患）`);
+    if(state.cash >= 480 && state.reputation >= 44 && state.supplyChain >= 38 && state.digital >= 30 && score >= 210){
+      conclude(true, '成功：可持续复苏');
+    } else {
+      conclude(false, '未达稳态');
+    }
+  }
+
+  function conclude(success, reason){
+    state.gameOver = true;
+    // show hidden summary
+    const hiddenSummary = `隐性债务：${state.hiddenDebt} 万； 监管关注：${state.regulatorWatch}； 政治资本：${state.resources.political}； 历史操作：${state.history.map(h=>h.action).join(',')}`;
+    appendStory(`<div class="small" style="margin-top:8px; color:${getColor('--muted')}">[ 隐藏信息 摘要 ] ${hiddenSummary}</div>`);
+    if(success){
+      appendStory(`<div style="color:${getColor('--good')}; font-weight:800; margin-top:8px">寓言结语：你稳住了风帆，以智慧与合作修复了破碎的帆索。经过数字化的加持与绿色转型的坚持，和平之舟驶向了友好的港湾。启示：合作共赢与可持续发展能带来长期复原力。</div>`);
+    } else {
+      appendStory(`<div style="color:${getColor('--bad')}; font-weight:800; margin-top:8px">寓言结语：你在暴风中频繁放弃长远的灯塔，追逐短暂的补给，最终舟失去方向。启示：短期收益若吞噬长期基础，决策的代价将扩散至世界与和平的信任。</div>`);
+    }
+    // offer restart
+    document.getElementById('restartBtn').style.display = 'inline-block';
+    updateUI();
+  }
+
+  // hint button shows partial hidden clues
+  hintBtn.addEventListener('click', ()=>{
+    if(state.gameOver) return;
+    const clues = [];
+    if(state.hiddenDebt > 320) clues.push("线索：船舱处有沉重的未记账债务，谨防举债。");
+    if(state.regulatorWatch > 28) clues.push("线索：港口官员频频观望，你的行为已入眼线，合规优先。");
+    if(state.digital < 30) clues.push("线索：网罗渔民的市场已向数字化倾斜，你的网仍旧粗糙。");
+    if(state.supplyChain < 36) clues.push("线索：货运索具磨损，需要尽快修缮或更换供应方。");
+    if(state.resources.political >= 8) clues.push("线索：你有若干政务能量，可用于争取扶持（小心消耗）。");
+    if(clues.length === 0) clues.push("线索：平衡短期与长期，关注隐形风险。");
+    appendStory(`<div style="color:${getColor('--gold')}; font-weight:700">观察线索：${clues.join(' / ')}</div>`);
+  });
+
+  // skip button: small immediate effect but增加长尾风险
+  skipBtn.addEventListener('click', ()=>{
+    if(state.gameOver) return;
+    appendStory("你选择了观望。短期省力，但暗潮可能加重。");
+    state.cash += 6;
+    state.longMods.debtPressure += 0.22;
+    state.regulatorWatch = clamp(state.regulatorWatch + 4, 0, 100);
+    updateUI();
+    setTimeout(()=> nextRound(), 500);
+  });
+
+  // save/load
+  saveBtn.addEventListener('click', ()=>{
+    localStorage.setItem('peace_fable_save', JSON.stringify(state));
+    appendStory("<span class='small'>已保存到本地。</span>");
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    story.innerHTML = "重新起航...";
+    setTimeout(()=> { initState(); document.getElementById('restartBtn').style.display='none'; }, 300);
+  });
+
+  startBtn.addEventListener('click', ()=>{
+    // if saved exists, allow load; but per instruction don't ask clarifying Qs — auto-load if exists
+    const saved = localStorage.getItem('peace_fable_save');
+    if(saved){
+      try{
+        const s = JSON.parse(saved);
+        if(s && s.round && s.round < TOTAL && confirm("检测到本地存档，是否加载存档？（确定加载 / 取消开始新游戏）")){
+          state = s;
+          state.gameOver = false;
+          story.innerHTML = "已加载存档，继续你的航程。";
+          updateUI();
+          setTimeout(()=> nextRound(), 700);
+          return;
+        }
+      }catch(e){}
+    }
+    startBtn.style.display='none';
+    initState();
+  });
+
+  // helper to get CSS var color
+  function getColor(varName){
+    const style = getComputedStyle(document.documentElement);
+    return style.getPropertyValue(varName) || '#fff';
+  }
+
+  // on load, show short intro
+  (function intro(){
+    appendStory(`<div><strong>寓言序章：</strong>舵手你好，海上风云常变。本游戏为寓言式模拟，旨在体现“合作共赢、可持续发展、全球治理”对企业与世界和平的启示。谨慎抉择，每次选择都有短期好处与长期代价（部分隐藏）。祝你掌舵顺利。</div>`);
+    // if saved but not auto-load, hint user
+    const s = localStorage.getItem('peace_fable_save');
+    if(s) appendStory(`<div class="small" style="color:${getColor('--muted')}">检测到本地存档，点击开始可选择加载。</div>`);
+  })();
+
+  // expose state for debugging
+  window._gameState = ()=> state;
+
+})();
+</script>
+</body>
+</html>
